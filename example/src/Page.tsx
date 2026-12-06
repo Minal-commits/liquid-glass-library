@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import { Animated, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { GlassBackdrop, GlassMenu, GlassProvider, useGlassLabelColor, useGlassTabBarScroll } from 'react-native-liquidglass'
+import { GlassBackdrop, GlassMenu, GlassProvider, useGlassLabelColor, useGlassTabBarScroll } from '@minalranjit/react-native-liquidglass'
 import { Icon, type IconName } from './Icons'
 
 /** The nativeID of a page's backdrop: the tab bar bends whichever page is showing. */

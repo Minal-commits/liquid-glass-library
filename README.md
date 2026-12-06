@@ -105,9 +105,9 @@ menus that grow out of their button, and switches with a glass knob. Every compo
 ## Installation
 
 ```sh
-npm install react-native-liquidglass react-native-nitro-modules
+npm install @minalranjit/react-native-liquidglass react-native-nitro-modules
 # or
-yarn add react-native-liquidglass react-native-nitro-modules
+yarn add @minalranjit/react-native-liquidglass react-native-nitro-modules
 ```
 
 **Bare React Native**
@@ -119,7 +119,7 @@ cd ios && pod install
 **Expo** (native code, so a development build is needed)
 
 ```sh
-npx expo install react-native-liquidglass react-native-nitro-modules
+npx expo install @minalranjit/react-native-liquidglass react-native-nitro-modules
 npx expo prebuild
 npx expo run:android   # or run:ios
 ```
@@ -130,7 +130,7 @@ Put what the glass sits on inside a `<GlassBackdrop>`, and draw the glass **next
 
 ```tsx
 import { StyleSheet, ScrollView, Image, View } from 'react-native'
-import { GlassBackdrop, GlassButton, GlassCard, GlassProvider, GlassText } from 'react-native-liquidglass'
+import { GlassBackdrop, GlassButton, GlassCard, GlassProvider, GlassText } from '@minalranjit/react-native-liquidglass'
 
 export default function App() {
   return (
@@ -374,7 +374,7 @@ const [tab, setTab] = useState(0)
 ```tsx
 import { Tabs } from 'expo-router'
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { GlassNavigationTabBar } from 'react-native-liquidglass'
+import { GlassNavigationTabBar } from '@minalranjit/react-native-liquidglass'
 
 export default function TabLayout() {
   return (
@@ -414,7 +414,7 @@ const Tab = createBottomTabNavigator()
 **Each screen** gets its own backdrop and pulls the drop away on scroll:
 
 ```tsx
-import { GlassBackdrop, GlassProvider, useGlassTabBarScroll } from 'react-native-liquidglass'
+import { GlassBackdrop, GlassProvider, useGlassTabBarScroll } from '@minalranjit/react-native-liquidglass'
 
 export default function HomeScreen() {
   const onScroll = useGlassTabBarScroll()
@@ -460,7 +460,7 @@ Providers nest. A screen's `<GlassProvider backdropId="…">` keeps the app's th
 Multipliers on every surface's look, changeable at runtime (e.g. from a settings screen):
 
 ```ts
-import { setGlassSettings, useGlassSettings, resetGlassSettings } from 'react-native-liquidglass'
+import { setGlassSettings, useGlassSettings, resetGlassSettings } from '@minalranjit/react-native-liquidglass'
 
 setGlassSettings({ frost: 1.5, shine: 0.8, thickness: 1.4 })
 ```

@@ -2,6 +2,8 @@
 
 ## 0.1.0 (first release)
 
+Published as `@minalranjit/react-native-liquidglass` (npm refused the unscoped name as too close to an existing package).
+
 ### Components
 
 - `Glass`, `GlassCard`, `GlassButton`, `GlassSwitch`, `GlassText`.

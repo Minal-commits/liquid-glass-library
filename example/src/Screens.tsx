@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Image, ImageBackground, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
-import { GlassSwitch } from 'react-native-liquidglass'
+import { GlassSwitch } from '@minalranjit/react-native-liquidglass'
 import { GENRES, HERO, PLAYLISTS, SAVED, STATIONS } from './data'
 import { Page, s as page } from './Page'
 

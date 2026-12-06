@@ -1,5 +1,5 @@
 {
-  "name": "react-native-liquidglass",
+  "name": "@minalranjit/react-native-liquidglass",
   "version": "0.1.0",
   "description": "Apple-style Liquid Glass for React Native: real refraction (Android 13+ lens, iOS 26 system glass), a liquid tab bar for Expo Router / React Navigation, glass menus, buttons, cards and switches. Built with Nitro.",
   "main": "src/index.ts",
