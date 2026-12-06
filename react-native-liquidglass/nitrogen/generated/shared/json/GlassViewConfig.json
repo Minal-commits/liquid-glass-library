@@ -1,0 +1,27 @@
+{
+  "uiViewClassName": "GlassView",
+  "supportsRawText": false,
+  "bubblingEventTypes": {},
+  "directEventTypes": {},
+  "validAttributes": {
+    "glassStyle": true,
+    "scheme": true,
+    "cornerRadius": true,
+    "tintColor": true,
+    "tintAmount": true,
+    "blurAmount": true,
+    "highlight": true,
+    "shade": true,
+    "touchLight": true,
+    "preferSystemGlass": true,
+    "interactive": true,
+    "backdropId": true,
+    "thickness": true,
+    "bezel": true,
+    "ior": true,
+    "dispersion": true,
+    "vibrancy": true,
+    "onToneChange": true,
+    "hybridRef": true
+  }
+}

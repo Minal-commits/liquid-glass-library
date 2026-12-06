@@ -1,0 +1,24 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "cxxNamespace": ["liquidglass"],
+  "ios": {
+    "iosModuleName": "NitroLiquidGlass"
+  },
+  "android": {
+    "androidNamespace": ["liquidglass"],
+    "androidCxxLibName": "NitroLiquidGlass"
+  },
+  "autolinking": {
+    "GlassView": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridGlassView"
+      },
+      "android": {
+        "language": "kotlin",
+        "implementationClassName": "HybridGlassView"
+      }
+    }
+  },
+  "ignorePaths": ["**/node_modules", "example"]
+}

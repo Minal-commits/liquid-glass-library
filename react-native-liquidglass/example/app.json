@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Liquid Glass",
+    "slug": "react-native-liquidglass-example",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["ios", "android"],
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.example.liquidglass" },
+    "android": { "package": "com.example.liquidglass" }
+  }
+}
