@@ -51,12 +51,12 @@
   "author": "react-native-liquidglass contributors",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Minal-commits/Liquid-glass-library.git"
+    "url": "git+https://github.com/Minal-commits/liquid-glass-library.git"
   },
   "bugs": {
-    "url": "https://github.com/Minal-commits/Liquid-glass-library/issues"
+    "url": "https://github.com/Minal-commits/liquid-glass-library/issues"
   },
-  "homepage": "https://github.com/Minal-commits/Liquid-glass-library#readme",
+  "homepage": "https://github.com/Minal-commits/liquid-glass-library#readme",
   "devDependencies": {
     "@types/react": "^19.2.0",
     "nitrogen": "0.37.2",
