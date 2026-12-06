@@ -1,82 +1,78 @@
 {
-  "name": "liquidglass-ui",
+  "name": "react-native-liquidglass",
   "version": "0.1.0",
-  "description": "Apple-style Liquid Glass components for React. Real refraction (Snell's law), specular rim light, adaptive tone, touch light and liquid morphs.",
-  "keywords": [
-    "liquid glass",
-    "glassmorphism",
-    "react",
-    "components",
-    "ui",
-    "refraction",
-    "backdrop-filter",
-    "apple",
-    "ios"
-  ],
-  "license": "MIT",
-  "type": "module",
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "import": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
-      },
-      "require": {
-        "types": "./dist/index.d.cts",
-        "default": "./dist/index.cjs"
-      }
-    },
-    "./core": {
-      "import": {
-        "types": "./dist/core.d.ts",
-        "default": "./dist/core.js"
-      },
-      "require": {
-        "types": "./dist/core.d.cts",
-        "default": "./dist/core.cjs"
-      }
-    },
-    "./styles.css": "./dist/styles.css",
-    "./package.json": "./package.json"
-  },
-  "bin": {
-    "liquidglass-ui": "./bin/cli.mjs"
-  },
+  "description": "Apple-style Liquid Glass for React Native: real refraction (Android 13+ lens, iOS 26 system glass), a liquid tab bar for Expo Router / React Navigation, glass menus, buttons, cards and switches. Built with Nitro.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "react-native": "src/index.ts",
+  "source": "src/index.ts",
   "files": [
-    "dist",
     "src",
-    "bin",
+    "nitrogen",
+    "react-native.config.js",
+    "android/build.gradle",
+    "android/gradle.properties",
+    "android/fix-prefab.gradle",
+    "android/CMakeLists.txt",
+    "android/src",
+    "ios/**/*.h",
+    "ios/**/*.m",
+    "ios/**/*.mm",
+    "ios/**/*.swift",
+    "nitro.json",
+    "*.podspec",
     "README.md",
-    "LICENSE"
-  ],
-  "sideEffects": [
-    "**/*.css"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "tsup && node scripts/copy-css.mjs",
-    "dev": "tsup --watch",
     "typecheck": "tsc --noEmit",
-    "playground": "vite playground",
-    "prepublishOnly": "npm run typecheck && npm run build"
+    "specs": "nitrogen --logLevel=\"debug\""
+  },
+  "keywords": [
+    "react-native",
+    "nitro",
+    "liquid glass",
+    "glassmorphism",
+    "blur",
+    "ios",
+    "android",
+    "liquid-glass",
+    "tab bar",
+    "tabbar",
+    "expo",
+    "expo-router",
+    "react-navigation",
+    "glass",
+    "refraction",
+    "ios 26"
+  ],
+  "license": "MIT",
+  "author": "react-native-liquidglass contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Minal-commits/Liquid-glass-library.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Minal-commits/Liquid-glass-library/issues"
+  },
+  "homepage": "https://github.com/Minal-commits/Liquid-glass-library#readme",
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "nitrogen": "0.37.2",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-nitro-modules": "0.37.2",
+    "typescript": "~5.9.0"
   },
   "peerDependencies": {
-    "react": ">=18",
-    "react-dom": ">=18"
+    "react": "*",
+    "react-native": ">=0.78.0",
+    "react-native-nitro-modules": "*"
   },
-  "devDependencies": {
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
-    "@vitejs/plugin-react": "^5.0.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "tsup": "^8.5.0",
-    "typescript": "^5.8.0",
-    "vite": "^7.0.0"
-  },
-  "engines": {
-    "node": ">=18"
+  "peerDependenciesMeta": {
+    "react-native-nitro-modules": {
+      "optional": true
+    }
   }
 }
