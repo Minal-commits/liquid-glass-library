@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- More npm keywords so the package is easier to find.
+
 ## 0.1.0 (first release)
 
 Published as `@minalranjit/react-native-liquidglass` (npm refused the unscoped name as too close to an existing package).
