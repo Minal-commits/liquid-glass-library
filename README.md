@@ -4,6 +4,7 @@
 
 **Apple-style Liquid Glass for React Native: real refraction, drawn natively.**
 
+[![npm](https://img.shields.io/npm/v/@minalranjit/react-native-liquidglass)](https://www.npmjs.com/package/@minalranjit/react-native-liquidglass)
 ![platform](https://img.shields.io/badge/platform-iOS%20%7C%20Android-lightgrey)
 ![react-native](https://img.shields.io/badge/react--native-%E2%89%A50.78-61dafb)
 ![new architecture](https://img.shields.io/badge/New%20Architecture-required-blue)
