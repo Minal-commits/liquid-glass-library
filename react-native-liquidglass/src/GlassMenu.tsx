@@ -128,9 +128,14 @@ export function GlassMorph({
   const springs = useRef({ openSpring, closeSpring })
   springs.current = { openSpring, closeSpring }
 
+  const openNow = useRef(open)
+  openNow.current = open
+
   useEffect(() => {
     if (open) {
       slot.current?.measureInWindow((x, y) => {
+        // closed again before the measurement came back: stay closed
+        if (!openNow.current) return
         setAt({ x, y })
         setShown(true)
         Animated.spring(progress, { toValue: 1, speed: 14, bounciness: 7, ...springs.current.openSpring, useNativeDriver: false }).start()
@@ -232,7 +237,10 @@ export type GlassMenuListProps = {
   /** Row height. Default 42. */
   itemHeight?: number
   onSelect: (index: number, item: GlassMenuItem) => void
-  /** Leave room for a tick before each row (radio-style options). */
+  /**
+   * Show ticks before the rows that are `checked`. Like iOS, the tick column only takes room
+   * while some row is ticked, so a menu with nothing ticked has no empty gutter.
+   */
   checks?: boolean
   /** Space around the rows. Default 6. */
   padding?: number
@@ -249,6 +257,7 @@ export type GlassMenuListProps = {
 }
 
 const PAD = 6
+const ROW_ACTIONS = [{ name: 'activate' }]
 
 /** A tick drawn from two borders: no SVG, no image. */
 const Tick = ({ color }: { color: string }) => <View style={[s.tick, { borderColor: color }]} />
@@ -279,6 +288,8 @@ export function GlassMenuList({
   const live = useRef({ items, itemHeight, onSelect, padding })
   live.current = { items, itemHeight, onSelect, padding }
   const hiRef = useRef(-1)
+  // the tick column only when there's a tick to show
+  const gutter = checks && items.some((it) => it.checked)
 
   const choose = (i: number) => {
     const it = live.current.items[i]
@@ -360,7 +371,11 @@ export function GlassMenuList({
             accessibilityRole="menuitem"
             accessibilityLabel={it.label}
             accessibilityState={{ disabled: !!it.disabled, checked: checks ? !!it.checked : undefined }}
-            onAccessibilityTap={() => choose(i)}
+            // touches go through the pan responder; screen readers (iOS and Android) use the action
+            accessibilityActions={ROW_ACTIONS}
+            onAccessibilityAction={(e) => {
+              if (e.nativeEvent.actionName === 'activate') choose(i)
+            }}
             style={[
               s.row,
               { height: itemHeight, opacity: it.disabled ? 0.35 : 1, transform: [{ scale: hi === i ? pressScale : 1 }] },
@@ -371,7 +386,7 @@ export function GlassMenuList({
               custom
             ) : (
               <>
-                {checks && <View style={s.check}>{it.checked && <Tick color={c} />}</View>}
+                {gutter && <View style={s.check}>{it.checked && <Tick color={c} />}</View>}
                 <GlassText numberOfLines={1} style={[s.label, labelStyle, { color: c }]}>
                   {it.label}
                 </GlassText>

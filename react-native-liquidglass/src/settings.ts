@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from 'react'
 
 /*
   One set of glass settings for every surface in the app. Most values are multipliers on each
@@ -13,28 +13,28 @@ import { useSyncExternalStore } from "react";
 
 export type GlassSettings = {
   /** × how thick the glass is: how much its rim bends (Android 13+) */
-  thickness: number;
+  thickness: number
   /** × how wide the curved rim is */
-  edge: number;
+  edge: number
   /** index of refraction (1 = no bend, glass ≈ 1.5) */
-  bend: number;
+  bend: number
   /** × the colour split at the rim */
-  rainbow: number;
+  rainbow: number
   /** × colour saturation behind the glass */
-  vivid: number;
+  vivid: number
   /** × blur behind the glass */
-  frost: number;
+  frost: number
   /** × the rim light */
-  shine: number;
+  shine: number
   /** 0 … 0.6 darkens what's behind */
-  shade: number;
+  shade: number
   /** 0 … 0.6 how much colour the glass has */
-  tintAmount: number;
+  tintAmount: number
   /** that colour */
-  tint: string;
+  tint: string
   /** × the touch light */
-  light: number;
-};
+  light: number
+}
 
 export const GLASS_DEFAULTS: Readonly<GlassSettings> = Object.freeze({
   thickness: 1,
@@ -46,41 +46,41 @@ export const GLASS_DEFAULTS: Readonly<GlassSettings> = Object.freeze({
   shine: 1,
   shade: 0,
   tintAmount: 0,
-  tint: "#ffffff",
+  tint: '#ffffff',
   light: 1,
-});
+})
 
-let state: GlassSettings = { ...GLASS_DEFAULTS };
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
+let state: GlassSettings = { ...GLASS_DEFAULTS }
+const listeners = new Set<() => void>()
+const emit = () => listeners.forEach((l) => l())
 
 /** The current settings. */
-export const getGlassSettings = (): GlassSettings => state;
+export const getGlassSettings = (): GlassSettings => state
 
 /** Change some settings; every surface follows. */
 export function setGlassSettings(patch: Partial<GlassSettings>) {
-  state = { ...state, ...patch };
-  emit();
+  state = { ...state, ...patch }
+  emit()
 }
 
 /** Back to the defaults. */
 export function resetGlassSettings() {
-  state = { ...GLASS_DEFAULTS };
-  emit();
+  state = { ...GLASS_DEFAULTS }
+  emit()
 }
 
 /** Listen for changes. Returns an unsubscribe function. */
 export function subscribeGlassSettings(listener: () => void) {
-  listeners.add(listener);
+  listeners.add(listener)
   return () => {
-    listeners.delete(listener);
-  };
+    listeners.delete(listener)
+  }
 }
 
 export const isGlassDefault = (s: GlassSettings) =>
-  (Object.keys(GLASS_DEFAULTS) as (keyof GlassSettings)[]).every((k) => s[k] === GLASS_DEFAULTS[k]);
+  (Object.keys(GLASS_DEFAULTS) as (keyof GlassSettings)[]).every((k) => s[k] === GLASS_DEFAULTS[k])
 
 /** The app-wide glass settings, re-rendering when they change. */
 export function useGlassSettings(): GlassSettings {
-  return useSyncExternalStore(subscribeGlassSettings, getGlassSettings, getGlassSettings);
+  return useSyncExternalStore(subscribeGlassSettings, getGlassSettings, getGlassSettings)
 }

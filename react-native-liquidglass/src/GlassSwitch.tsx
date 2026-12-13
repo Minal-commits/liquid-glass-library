@@ -98,8 +98,14 @@ export function GlassSwitch({
           const next = gesture.current.moved ? Math.max(0, Math.min(travel, (v ? travel : 0) + g.dx)) > travel / 2 : !v
           gesture.current.dragging = false
           press(false)
-          if (next !== v) change(next)
-          else settle(v)
+          settle(next)
+          if (next !== v) {
+            change(next)
+            // a controlled switch whose parent kept the old value springs back
+            requestAnimationFrame(() => {
+              if (live.current.value === v) settle(v)
+            })
+          }
         },
         onPanResponderTerminate: () => {
           gesture.current.dragging = false

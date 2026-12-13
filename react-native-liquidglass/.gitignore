@@ -8,3 +8,7 @@ android/.cxx/
 android/.gradle/
 *.tgz
 .DS_Store
+*.log
+.idea/
+.vscode/
+local.properties

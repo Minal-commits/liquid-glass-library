@@ -28,6 +28,9 @@ export type {
   GlassTabAccessory,
   GlassTabSpring,
 } from './GlassTabBar'
+export { GlassBottomSheet, GlassBottomSheetScrollView } from './GlassBottomSheet'
+export type { GlassBottomSheetProps, GlassBottomSheetRef, GlassSheetDetent } from './GlassBottomSheet'
+
 export { GlassNavigationTabBar } from './GlassNavigationTabBar'
 export type { GlassNavigationTabBarProps } from './GlassNavigationTabBar'
 

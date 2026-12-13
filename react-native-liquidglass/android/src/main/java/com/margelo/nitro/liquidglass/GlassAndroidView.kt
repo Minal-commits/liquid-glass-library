@@ -127,6 +127,7 @@ class GlassAndroidView(context: Context) : View(context) {
   private var lastDy = Int.MIN_VALUE
   private val locSelf = IntArray(2)
   private val locOther = IntArray(2)
+  private val visible = Rect()
 
   init {
     setWillNotDraw(false)
@@ -468,7 +469,9 @@ class GlassAndroidView(context: Context) : View(context) {
         source.getLocationOnScreen(locOther)
         getLocationOnScreen(locSelf)
         val moved = locOther[0] - locSelf[0] != lastDx || locOther[1] - locSelf[1] != lastDy
-        if (moved || source.isDirty) {
+        // glass scrolled out of sight (a card off screen) costs nothing: it's redrawn, with its
+        // backdrop where it is by then, when it comes back (it has moved, so `moved` is true)
+        if ((moved || source.isDirty) && getGlobalVisibleRect(visible)) {
           invalidate()
           scheduleProbe()
         }
@@ -518,19 +521,38 @@ class GlassAndroidView(context: Context) : View(context) {
     probe()
   }
 
+  private var probeSince = 0L
+
+  /**
+   * Measure once things have been still for a moment: a PixelCopy reads back the screen, so doing
+   * it while scrolling costs frames. During a long movement it still measures every 400 ms, so the
+   * tab bar's labels keep up with the page under them.
+   */
   private fun scheduleProbe() {
-    if (onTone == null || probePending || !isAttachedToWindow) return
+    if (onTone == null || !isAttachedToWindow) return
+    val now = SystemClock.uptimeMillis()
+    if (probePending) {
+      if (now - probeSince >= 400L) return // overdue: let the pending one run
+      removeCallbacks(probeRunnable)
+    } else {
+      probeSince = now
+    }
     probePending = true
-    postDelayed(probeRunnable, 140L)
+    postDelayed(probeRunnable, 160L)
   }
 
   private fun probe() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || probeBusy || width == 0 || height == 0) return
     val window = (context as? ReactContext)?.currentActivity?.window ?: return
-    getLocationInWindow(locSelf)
+    // in the activity window's coordinates: glass in a Modal lives in another window, and the
+    // activity window is exactly what's under it
+    getLocationOnScreen(locSelf)
+    window.decorView.getLocationOnScreen(locOther)
+    val left = locSelf[0] - locOther[0]
+    val top = locSelf[1] - locOther[1]
     // the middle band of the glass, away from the rim
     val inset = (min(width, height) * 0.2f).toInt()
-    probeRect.set(locSelf[0] + inset, locSelf[1] + inset, locSelf[0] + width - inset, locSelf[1] + height - inset)
+    probeRect.set(left + inset, top + inset, left + width - inset, top + height - inset)
     if (probeRect.width() <= 0 || probeRect.height() <= 0) return
     val bmp = probeBitmap ?: Bitmap.createBitmap(24, 6, Bitmap.Config.ARGB_8888).also { probeBitmap = it }
     probeBusy = true
@@ -543,7 +565,7 @@ class GlassAndroidView(context: Context) : View(context) {
           val c = bmp.getPixel(x, y)
           sum += (0.2126f * Color.red(c) + 0.7152f * Color.green(c) + 0.0722f * Color.blue(c)) / 255f
         }
-        val luma = sum / (bmp.width * bmp.height)
+        val luma = underneath(sum / (bmp.width * bmp.height))
         val was = toneDark
         val dark = when {
           luma < 0.6f -> true
@@ -558,6 +580,28 @@ class GlassAndroidView(context: Context) : View(context) {
     } catch (e: IllegalArgumentException) {
       probeBusy = false // the window has no surface yet
     }
+  }
+
+  /**
+   * The screen shows the glass itself, and its tint and shade change with the tone (the tab bar
+   * greys over light pages, glass dims under light labels). Measured as is, that feeds back and
+   * flickers, so undo the glass's own layers (in reverse order of drawing) to get the brightness
+   * of what's under it.
+   */
+  private fun underneath(measured: Float): Float {
+    val c = config
+    var l = measured
+    val t = c.tint
+    if (t != null && c.tintAmount > 0f) {
+      val ta = min(0.95f, c.tintAmount)
+      val tl = (0.2126f * Color.red(t) + 0.7152f * Color.green(t) + 0.0722f * Color.blue(t)) / 255f
+      l = (l - tl * ta) / (1f - ta)
+    }
+    val wa = washAlpha()
+    l = (l - wa) / (1f - wa)
+    val shade = c.shade.coerceIn(0f, 0.6f)
+    if (shade > 0f) l /= (1f - shade)
+    return l.coerceIn(0f, 1f)
   }
 
   // ---------------------------------------------------------------- touch light
@@ -586,6 +630,7 @@ class GlassAndroidView(context: Context) : View(context) {
     lastSearch = 0L
     shape = null
     clipToOutline = true
+    toneDark = null
   }
 
   private fun moveLight(x: Float, y: Float) {

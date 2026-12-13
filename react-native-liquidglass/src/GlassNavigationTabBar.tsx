@@ -36,7 +36,7 @@ export type GlassNavigationTabBarProps = Omit<GlassTabBarProps, 'items' | 'index
     emit: (event: { type: 'tabPress' | 'tabLongPress'; target: string; canPreventDefault?: boolean }) => unknown
     navigate: (...args: never[]) => void
   }
-  insets: { bottom: number }
+  insets: { bottom: number; left?: number; right?: number }
   /**
    * The <GlassBackdrop> nativeID the bar bends: a fixed id, or one per route (give each screen
    * its own <GlassProvider backdropId>). Default: the provider's.
@@ -93,6 +93,8 @@ export function GlassNavigationTabBar({
       onSelect={onSelect}
       onLongPress={onLongPress}
       bottom={insets.bottom}
+      // keep clear of the side safe areas (a notch in landscape)
+      inset={(options.inset ?? 16) + Math.max(insets.left ?? 0, insets.right ?? 0)}
       backdropId={typeof backdropId === 'function' ? (active ? backdropId(active.name) : undefined) : backdropId}
     />
   )

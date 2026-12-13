@@ -238,6 +238,8 @@ function nativeValue(v = 0) {
 
 const DEFAULT_CONTRAST = { tint: '#8E8E93', amount: 0.16 }
 
+const TAB_ACTIONS = [{ name: 'activate' }, { name: 'longpress' }] as const
+
 const SPRINGS: Record<'split' | 'search' | 'bubble' | 'drag' | 'lift', GlassTabSpring> = {
   split: { stiffness: 240, damping: 22 },
   search: { stiffness: 220, damping: 24 },
@@ -493,8 +495,18 @@ export function GlassTabBar(props: GlassTabBarProps) {
   live.current = { onSelect, onLongPress, N, holdDelay: bub?.holdDelay ?? 220, hasBubble: !!bub }
   const touch = useRef({ timer: undefined as ReturnType<typeof setTimeout> | undefined, x0: 0, lifted: false })
 
+  // where the tabs start on screen: the bar isn't always at x = inset (side safe areas, split
+  // screen, a custom style), so it's measured on layout and again at every touch
+  const tabsArea = useRef<ComponentRef<typeof View>>(null)
+  const origin = useRef(inset)
+  const measureOrigin = useCallback(() => {
+    tabsArea.current?.measure((_x, _y, _w, _h, pageX) => {
+      if (Number.isFinite(pageX)) origin.current = pageX
+    })
+  }, [])
+
   const pan = useMemo(() => {
-    const barX = (pageX: number) => pageX - inset
+    const barX = (pageX: number) => pageX - origin.current
     const slotAt = (x: number) => {
       const g = goal.current
       const sw = g.D ? lerp(g.W / (g.N + 1), (g.W - g.H - g.GAP) / g.N, sim.p) : g.W / g.N
@@ -520,6 +532,7 @@ export function GlassTabBar(props: GlassTabBarProps) {
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => !touch.current.lifted,
       onPanResponderGrant: (e) => {
+        measureOrigin()
         const x = barX(e.nativeEvent.pageX)
         touch.current.x0 = x
         touch.current.lifted = false
@@ -543,7 +556,7 @@ export function GlassTabBar(props: GlassTabBarProps) {
       },
       onPanResponderTerminate: drop,
     })
-  }, [inset, kick, sim])
+  }, [kick, measureOrigin, sim])
 
   /* ---- search ---- */
   const searchRef = useRef(search)
@@ -643,6 +656,10 @@ export function GlassTabBar(props: GlassTabBarProps) {
         style={{ width: W, height: H }}
       >
         <View
+          ref={tabsArea}
+          collapsable={false}
+          onLayout={measureOrigin}
+          accessibilityRole="tablist"
           style={{ position: 'absolute', left: 0, top: 0, height: H, width: hasDrop ? W - H - GAP : W }}
           pointerEvents={mode === 'tabs' ? 'auto' : 'none'}
           {...pan.panHandlers}
@@ -651,9 +668,16 @@ export function GlassTabBar(props: GlassTabBarProps) {
             <Animated.View
               key={t.key}
               style={[s.item, { height: H, width: merged, opacity: tabsOpacity, transform: [{ translateX: tabX[i] }] }]}
+              accessible
               accessibilityRole="tab"
               accessibilityState={{ selected: i === index }}
               accessibilityLabel={t.accessibilityLabel ?? t.label}
+              // touches go through the pan responder; screen readers activate tabs with actions
+              accessibilityActions={TAB_ACTIONS}
+              onAccessibilityAction={(e) => {
+                if (e.nativeEvent.actionName === 'activate') onSelect(i)
+                else if (e.nativeEvent.actionName === 'longpress') onLongPress?.(i)
+              }}
             >
               <TabContent
                 item={t}

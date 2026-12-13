@@ -98,8 +98,11 @@ final class HybridGlassView: HybridGlassViewSpec, RecyclableView {
     DispatchQueue.main.async { [weak view] in view?.touchUp() }
   }
 
-  /// Liquid two-capsule shapes are drawn on Android; iOS keeps the view's rounded box for now.
-  func setShape(shape: [Double]) throws {}
+  /// Cut the glass to two capsules (the tab bar's drop and bubble). Called every frame while
+  /// they move, so it only hops to the main thread.
+  func setShape(shape: [Double]) throws {
+    DispatchQueue.main.async { [weak view] in view?.setShape(shape) }
+  }
 
   func prepareForRecycle() {
     view.prepareForRecycle()

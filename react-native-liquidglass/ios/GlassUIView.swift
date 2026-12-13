@@ -52,6 +52,13 @@ final class GlassUIView: UIView {
   private let rimMask = CAShapeLayer()
   private let lightLayer = CAGradientLayer()
 
+  // liquid shape: two capsules instead of the rounded box (see setShape)
+  private var shape: [CGFloat]? = nil
+  private let shapeLayer = CAShapeLayer()
+  /// holds the drawn layers, so the shape can mask them without masking the effect view's ancestor
+  private let overlay = CALayer()
+  private let shapeView = ShapeMaskView()
+
   private var usingSystem = false
   private var lastSize = CGSize.zero
   private var lastRadius: CGFloat = -1
@@ -63,10 +70,13 @@ final class GlassUIView: UIView {
     isUserInteractionEnabled = false
     effectView.isUserInteractionEnabled = false
     addSubview(effectView)
+    shapeLayer.actions = Self.noActions
+    overlay.actions = Self.noActions
+    layer.addSublayer(overlay)
 
     for l in [washLayer, tintLayer, shadeLayer] as [CALayer] {
       l.actions = Self.noActions
-      layer.addSublayer(l)
+      overlay.addSublayer(l)
     }
 
     sheenLayer.startPoint = CGPoint(x: 0.5, y: 0)
@@ -99,7 +109,7 @@ final class GlassUIView: UIView {
 
     for l in [sheenLayer, bandLayer, rimLayer, lightLayer] as [CALayer] {
       l.actions = Self.noActions
-      layer.addSublayer(l)
+      overlay.addSublayer(l)
     }
     apply()
   }
@@ -132,6 +142,7 @@ final class GlassUIView: UIView {
     layer.cornerRadius = r
     layer.cornerCurve = .continuous
     effectView.frame = bounds
+    overlay.frame = bounds
     effectView.layer.cornerRadius = r
     effectView.layer.cornerCurve = .continuous
     effectView.clipsToBounds = !usingSystem
@@ -143,6 +154,50 @@ final class GlassUIView: UIView {
     bandMask.path = UIBezierPath(roundedRect: bounds.insetBy(dx: 1.5, dy: 1.5), cornerRadius: max(0, r - 1.5)).cgPath
     rimMask.path = UIBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), cornerRadius: max(0, r - 0.5)).cgPath
     CATransaction.commit()
+    applyShape()
+  }
+
+  // MARK: Liquid shape
+
+  /// [ax, ay, aw, ah, bx, by, bw, bh, k] in points: the glass is cut to two capsules. Fewer than
+  /// 9 values goes back to the rounded box. (Android blends the two with a smooth minimum; here
+  /// they are a plain union, which is what the eye sees once they're apart.)
+  func setShape(_ values: [Double]) {
+    shape = values.count >= 9 ? values.map { CGFloat($0) } : nil
+    applyShape()
+  }
+
+  private func applyShape() {
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    defer { CATransaction.commit() }
+
+    // the rim light follows the rounded box, so it only shows without a shape
+    for l in [sheenLayer, bandLayer, rimLayer] as [CALayer] {
+      l.isHidden = usingSystem || shape != nil
+    }
+
+    guard let s = shape else {
+      if overlay.mask === shapeLayer { overlay.mask = nil }
+      if effectView.mask === shapeView { effectView.mask = nil }
+      return
+    }
+    let path = UIBezierPath()
+    for i in 0..<2 {
+      let r = CGRect(x: s[i * 4], y: s[i * 4 + 1], width: s[i * 4 + 2], height: s[i * 4 + 3])
+      if r.width > 0, r.height > 0 {
+        path.append(UIBezierPath(roundedRect: r, cornerRadius: min(r.width, r.height) / 2))
+      }
+    }
+    shapeLayer.frame = bounds
+    shapeLayer.path = path.cgPath
+    shapeView.frame = bounds
+    shapeView.shapeLayer.path = path.cgPath
+
+    // a mask on a visual effect view's ancestor breaks the effect, so the effect view and the
+    // drawn layers are masked separately
+    if overlay.mask !== shapeLayer { overlay.mask = shapeLayer }
+    if effectView.mask !== shapeView { effectView.mask = shapeView }
   }
 
   // MARK: Appearance
@@ -163,7 +218,7 @@ final class GlassUIView: UIView {
     }
 
     // the drawn layers only show when the system glass doesn't
-    for l in [washLayer, tintLayer, shadeLayer, sheenLayer, bandLayer, rimLayer] as [CALayer] {
+    for l in [washLayer, tintLayer, shadeLayer] as [CALayer] {
       l.isHidden = system
     }
     layer.masksToBounds = !system
@@ -204,6 +259,7 @@ final class GlassUIView: UIView {
     if system || c.touchLight <= 0 { setLight(on: false, animated: false) }
     lastSize = .zero // corner handling differs between modes
     setNeedsLayout()
+    applyShape()
   }
 
   private func material(_ c: Config) -> UIBlurEffect.Style {
@@ -274,5 +330,23 @@ final class GlassUIView: UIView {
 
   func prepareForRecycle() {
     setLight(on: false, animated: false)
+    shape = nil
+    applyShape()
+  }
+}
+
+/// A view whose layer is a shape: UIVisualEffectView takes its mask as a view.
+private final class ShapeMaskView: UIView {
+  override class var layerClass: AnyClass { CAShapeLayer.self }
+  var shapeLayer: CAShapeLayer { layer as! CAShapeLayer }
+
+  override init(frame: CGRect) {
+    super.init(frame: frame)
+    shapeLayer.fillColor = UIColor.black.cgColor
+    shapeLayer.actions = ["path": NSNull(), "position": NSNull(), "bounds": NSNull()]
+  }
+
+  required init?(coder: NSCoder) {
+    fatalError("init(coder:) is not supported")
   }
 }
