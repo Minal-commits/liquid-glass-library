@@ -1,4 +1,14 @@
-node_modules
-dist
+node_modules/
+example/node_modules/
+example/.expo/
+example/ios/
+example/android/
+android/build/
+android/.cxx/
+android/.gradle/
 *.tgz
 .DS_Store
+*.log
+.idea/
+.vscode/
+local.properties
