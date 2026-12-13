@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2
 
 ### Added
 
@@ -10,7 +10,7 @@
 - `GlassBottomSheetScrollView`: scrolls until it reaches the top, then the drag moves the sheet.
 
 ### Fixed
-
+- GlassTabBar: Android back closes an open search instead of leaving the screen.
 - `GlassMenuList` with `checks` no longer leaves an empty tick column before every row: it only takes room while a row is ticked.
 
 - GlassBottomSheet: a tall sheet with a text field no longer rises off the top of the screen when the keyboard opens; it gets shorter instead, so the field stays visible.

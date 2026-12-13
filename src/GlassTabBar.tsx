@@ -10,6 +10,7 @@ import {
 } from 'react'
 import {
   Animated,
+  BackHandler,
   Keyboard,
   PanResponder,
   Platform,
@@ -571,6 +572,16 @@ export function GlassTabBar(props: GlassTabBarProps) {
     setMode('tabs')
     if (searchRef.current) searchRef.current.onClose?.()
   }, [])
+
+  // Android back closes the search instead of leaving the screen
+  useEffect(() => {
+    if (mode !== 'search') return
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      closeSearch()
+      return true
+    })
+    return () => sub.remove()
+  }, [mode, closeSearch])
 
   /* ---- keep the search field above the keyboard ---- */
   const wrap = useRef<ComponentRef<typeof View>>(null)
