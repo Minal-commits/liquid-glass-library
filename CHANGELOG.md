@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.3
+
+### Changed
+
+- GlassTabBar is 62 pt tall by default, like iOS 26's tab bar, and keeps that height: labels (10 pt semibold) no longer grow with the system font size. The bubble's default inset is 4.
+- Pressed and held, the selection lifts into a bigger lens that pops out past the bar on every side, like iOS 26's selection bubble. Lifted, it bends the page (so the part outside the bar shows real content) and the tab icons stay sharp on top. The bar swells slightly with it.
+
+### Fixed
+
+- GlassTabBar: the lifted lens no longer hangs off one end of the bar showing empty glass.
+- GlassTabBar: the first search after launch no longer lifts the bar far above the keyboard. A cold keyboard sends two "shown" events; the second counted the raise twice. The bar now measures an anchor that never moves.
+- GlassTabBar: Search opens again after closing it with the current-tab circle. The bar moves natively, so React kept the search button's search-mode position and its Pressable cancelled the next tap as "moved outside". The bar now commits its final layout once each move settles.
+
 ## 0.1.2
 
 ### Added

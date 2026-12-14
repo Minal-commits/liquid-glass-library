@@ -116,8 +116,8 @@ function useKeyboardHeight() {
   return h
 }
 
-/** The tab bar: 64 tall, 10 above the keyboard (or the safe area), and a gap above it. */
-const BAR = 64 + 10 + 16
+/** The tab bar: 62 tall, 10 above the keyboard (or the safe area), and a gap above it. */
+const BAR = 62 + 10 + 16
 /** The page header (title and ⋯) stays visible above the panel. */
 const HEADER = 8 + 44 + 12
 

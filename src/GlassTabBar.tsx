@@ -28,7 +28,7 @@ import {
 } from 'react-native'
 import { Glass } from './Glass'
 import { GlassText } from './GlassText'
-import { useGlassLabelColor, useGlassTheme, type GlassTone } from './context'
+import { GlassToneContext, useGlassLabelColor, useGlassTheme, type GlassTone } from './context'
 import type { GlassLook } from './GlassMenu'
 import type { GlassViewRef } from './NativeGlassView'
 
@@ -114,7 +114,10 @@ export type GlassTabBarProps = {
   collapsed?: boolean
 
   /* layout */
-  /** Bar height. Default 64. */
+  /**
+   * Bar height. Default 62, the height of iOS 26's floating tab bar. It stays fixed: labels don't
+   * grow with the system font size, so the bar never changes height.
+   */
   height?: number
   /** Space between the tabs and the drop once apart. Default 12. */
   gap?: number
@@ -162,7 +165,7 @@ export type GlassTabBarProps = {
         holdDelay?: number
         /** Stretch the way it's moving. Default true. */
         stretch?: boolean
-        /** Inset from the bar's edge. Default 5. */
+        /** Inset from the bar's edge. Default 4. */
         inset?: number
       }
 
@@ -236,6 +239,16 @@ function nativeValue(v = 0) {
   Animated.timing(a, { toValue: v, duration: 0, useNativeDriver: true }).start()
   return a
 }
+
+/** How much the bar swells while the lens is lifted. */
+const SWELL = 0.035
+/**
+ * Lifted, the lens pops out past the bar on every side by this share of the bar's height, as
+ * iOS 26's selection bubble does. It bends the page there, so the overflow shows real content.
+ */
+const LENS_GROW = 0.07
+/** Room around the bar for the lens's view, so the grown lens isn't cut off. */
+const LENS_MARGIN = 16
 
 const DEFAULT_CONTRAST = { tint: '#8E8E93', amount: 0.16 }
 
@@ -327,7 +340,7 @@ export function GlassTabBar(props: GlassTabBarProps) {
     accessory,
     detach = 'scroll',
     collapsed: collapsedProp,
-    height: H = 64,
+    height: H = 62,
     gap: GAP = 12,
     inset = 16,
     bottom = 0,
@@ -365,10 +378,12 @@ export function GlassTabBar(props: GlassTabBarProps) {
   const [mode, setMode] = useState<'tabs' | 'search'>('tabs')
   const [lifted, setLifted] = useState(false)
   const [tone, setTone] = useState<GlassTone>('light')
-  const bar = useRef<GlassViewRef | null>(null)
+  const [, setSettledAt] = useState(0)
+  const settled = useRef(() => setSettledAt((n) => n + 1))
+  const bar =useRef<GlassViewRef | null>(null)
   const bubble = useRef<GlassViewRef | null>(null)
 
-  const av = useRef({ p: nativeValue(0), q: nativeValue(0) }).current
+  const av = useRef({ p: nativeValue(0), q: nativeValue(0), lift: nativeValue(0) }).current
   const sim = useRef<Sim>({
     p: 0, pv: 0, q: 0, qv: 0, bx: NaN, bxv: 0, lift: 0, liftv: 0,
     gapPrev: 0, kPrev: 0, wob: -1, raf: 0, last: 0, dragX: null,
@@ -400,6 +415,9 @@ export function GlassTabBar(props: GlassTabBarProps) {
 
   const step = useCallback(
     (now: number) => {
+      // a frame that throws must not leave a stale id behind: kick() would never restart the loop
+      // and the bar would stop following its state (search opening, tabs changing …)
+      sim.raf = 0
       const g = goal.current
       const { W: w, H: h, GAP: gp, D: d, springs: sp } = g
       const sw = d ? lerp(w / (g.N + 1), (w - h - gp) / g.N, sim.p) : w / g.N
@@ -443,18 +461,29 @@ export function GlassTabBar(props: GlassTabBarProps) {
         bar.current?.setShape([0, 0, w, h, 0, 0, 0, 0, 0])
       }
 
-      // the bubble: lifts, and stretches the way it's moving
+      // the bubble: lifts, and stretches the way it's moving, but always inside the tabs' glass:
+      // a lens wider or taller than the bar would hang off its edges
       if (g.bub) {
-        const pad = g.bub.inset ?? 5
-        const stretch = g.bub.stretch === false ? 0 : Math.min(24, Math.abs(sim.bxv) * 0.028)
-        const ubw = (sw - pad * 2 + 2) * (1 + 0.16 * sim.lift) + stretch
-        const ubh = (h - pad * 2) * (1 + 0.1 * sim.lift) - stretch * 0.25
-        const ucx = clamp(sim.bx, sw / 2 - 6, (g.N - 0.5) * sw + 6)
-        bubble.current?.setShape([ucx - ubw / 2, (h - ubh) / 2, ubw, ubh, 0, 0, 0, 0, 0])
+        // a little past 1 while the lift spring overshoots: the bubble pops, then settles
+        const lift = clamp(sim.lift, 0, 1.15)
+        const pad = g.bub.inset ?? 4
+        const grow = h * LENS_GROW
+        const tabsEnd = g.N * sw // the tabs' capsule; the drop (merged or apart) is beyond it
+        const stretch = g.bub.stretch === false ? 0 : Math.min(18, Math.abs(sim.bxv) * 0.024)
+        // at rest: inset in the bar. Lifted: out past it by `grow` on every side (a bit more
+        // sideways, so the slot's icon has room)
+        const ubw = lerp(sw - pad * 2 + 2, sw + grow * 2.4, lift) + stretch
+        const ubh = lerp(h - pad * 2, h + grow * 2, lift) - stretch * 0.2
+        // how far it may reach past the tabs' ends: inset at rest, as far as it grows when lifted
+        const reach = lerp(-pad, grow, lift)
+        const left = clamp(sim.bx - ubw / 2, -reach, tabsEnd + reach - ubw)
+        const m = LENS_MARGIN
+        bubble.current?.setShape([left + m, (h - ubh) / 2 + m, ubw, ubh, 0, 0, 0, 0, 0])
       }
 
       av.p.setValue(sim.p)
       av.q.setValue(sim.q)
+      av.lift.setValue(clamp(sim.lift, -0.2, 1.2))
 
       const busy =
         Math.abs(sim.p - g.p) > 1e-3 || Math.abs(sim.pv) > 1e-3 ||
@@ -463,12 +492,24 @@ export function GlassTabBar(props: GlassTabBarProps) {
         Math.abs(sim.lift - (g.lifted ? 1 : 0)) > 1e-3 || Math.abs(sim.liftv) > 1e-3 ||
         sim.wob >= 0 || sim.dragX != null
       sim.raf = busy ? requestAnimationFrame(step) : 0
+      if (!busy) {
+        // the frames above moved the views natively (setValue), so React's shadow tree still
+        // holds the transforms of the last render, which came at the start of the move (the
+        // tap that changed mode). Pressable measures its hit region from that tree: the search
+        // button would think it's still where it sat during search, and cancel the next tap on
+        // it. One render once still commits where everything really is.
+        sim.p = g.p
+        sim.q = g.q
+        av.p.setValue(sim.p)
+        av.q.setValue(sim.q)
+        settled.current()
+      }
     },
     [av, sim]
   )
 
   const kick = useCallback(() => {
-    if (sim.raf) return
+    if (sim.raf) return // already running: the next frame reads the new goal
     sim.last = performance.now()
     sim.raf = requestAnimationFrame(step)
   }, [sim, step])
@@ -507,7 +548,13 @@ export function GlassTabBar(props: GlassTabBarProps) {
   }, [])
 
   const pan = useMemo(() => {
-    const barX = (pageX: number) => pageX - origin.current
+    // the bar swells about its centre while the lens is lifted: undo that, so the lens stays
+    // under the finger
+    const barX = (pageX: number) => {
+      const g = goal.current
+      const sc = 1 + SWELL * clamp(sim.lift, 0, 1)
+      return (pageX - origin.current - g.W / 2) / sc + g.W / 2
+    }
     const slotAt = (x: number) => {
       const g = goal.current
       const sw = g.D ? lerp(g.W / (g.N + 1), (g.W - g.H - g.GAP) / g.N, sim.p) : g.W / g.N
@@ -600,8 +647,11 @@ export function GlassTabBar(props: GlassTabBarProps) {
     const ios = Platform.OS === 'ios'
     const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => {
       // how far the keyboard's top edge is above the bar's bottom (+ a little air)
+      // the anchor never moves (the raise is on the view inside it), so every event gives the
+      // same answer. Measuring the raised view instead counted the raise twice when Android sent
+      // a second event while the first raise was still animating (a cold keyboard sends two).
       wrap.current?.measureInWindow((_x, y, _w, h) => {
-        const overlap = y - raised.current + h + keyboardSpacing - e.endCoordinates.screenY
+        const overlap = y + h + keyboardSpacing - e.endCoordinates.screenY
         to(-Math.max(0, overlap), ios ? e.duration || 250 : 200)
       })
     })
@@ -633,6 +683,17 @@ export function GlassTabBar(props: GlassTabBarProps) {
     const circle = av.q.interpolate({ inputRange: [0.5, 1], outputRange: [0, 1], extrapolate: 'clamp' })
     return { x, label, shift, field, circle }
   }, [av, W, H, GAP, merged, labels])
+  // pressed and held, the whole bar swells a little, as on iOS
+  const swell = useMemo(() => av.lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1 + SWELL] }), [av])
+  // the tabs drawn over the lifted lens: there only while it's lifted, and never during search
+  const overTabsOpacity = useMemo(
+    () =>
+      Animated.multiply(
+        av.lift.interpolate({ inputRange: [0, 0.35], outputRange: [0, 1], extrapolate: 'clamp' }),
+        av.q.interpolate({ inputRange: [0, 0.3], outputRange: [1, 0], extrapolate: 'clamp' })
+      ),
+    [av]
+  )
   const bubbleOpacity = useMemo(() => av.q.interpolate({ inputRange: [0, 0.4], outputRange: [1, 0], extrapolate: 'clamp' }), [av])
 
   const current = items[index]
@@ -649,11 +710,13 @@ export function GlassTabBar(props: GlassTabBarProps) {
   const bubbleTint = bub?.tint ?? { light: '#8E8E93', dark: '#ffffff' }
 
   return (
-    <Animated.View
+    <View
       ref={wrap}
+      collapsable={false}
       pointerEvents="box-none"
-      style={[s.wrap, { height: H, bottom: bottom + bottomOffset, left: inset, width: W, transform: [{ translateY: raise }] }, style]}
+      style={[s.wrap, { height: H, bottom: bottom + bottomOffset, left: inset, width: W }, style]}
     >
+    <Animated.View pointerEvents="box-none" style={{ width: W, height: H, transform: [{ translateY: raise }, { scale: swell }] }}>
       <Glass
         intensity={46}
         {...(contrast && tone === 'light' && glass?.tint == null ? { tint: contrast.tint, tintAmount: contrast.amount } : null)}
@@ -750,7 +813,8 @@ export function GlassTabBar(props: GlassTabBarProps) {
         )}
       </Glass>
 
-      {/* the bubble: a lens over the bar that bends what's on it */}
+      {/* the bubble: a lens over the bar. At rest it bends the bar; lifted, it grows past the
+          bar and bends the page, with the tabs drawn again on top so they stay crisp */}
       {bub && (
         <Glass
           pointerEvents="none"
@@ -760,19 +824,47 @@ export function GlassTabBar(props: GlassTabBarProps) {
           intensity={0}
           touchLight={false}
           {...(lifted ? liftLook : restLook)}
-          backdropId={barId}
+          backdropId={lifted ? (backdropId ?? glass?.backdropId) : barId}
           glassRef={onBubble}
           radius={H / 2}
-          style={[StyleSheet.absoluteFill, { width: W, height: H, opacity: bubbleOpacity as never }]}
+          style={[
+            s.lens,
+            { left: -LENS_MARGIN, top: -LENS_MARGIN, width: W + LENS_MARGIN * 2, height: H + LENS_MARGIN * 2, opacity: bubbleOpacity as never },
+          ]}
         />
       )}
+      {bub && (
+        <Animated.View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={[s.lens, { left: 0, top: 0, width: W, height: H, opacity: overTabsOpacity }]}
+        >
+          <GlassToneContext.Provider value={tone}>
+            {items.map((t, i) => (
+              <Animated.View key={t.key} style={[s.item, { height: H, width: merged, transform: [{ translateX: tabX[i] }] }]}>
+                <TabContent
+                  item={t}
+                  selected={i === index}
+                  active={active}
+                  inactive={inactiveColor}
+                  iconSize={iconSize}
+                  labels={labels}
+                  labelStyle={labelStyle}
+                />
+              </Animated.View>
+            ))}
+          </GlassToneContext.Provider>
+        </Animated.View>
+      )}
     </Animated.View>
+    </View>
   )
 }
 
 /* ---- pieces drawn on the glass (they pick their colour from the glass's tone) ---- */
 
-const LABEL_LINE = 13
+const LABEL_LINE = 12
 const LABEL_GAP = 2
 const LABEL_SHIFT = (LABEL_LINE + LABEL_GAP) / 2 // centres an icon whose label has gone
 
@@ -791,7 +883,7 @@ function TabContent(p: {
     <>
       {p.item.icon?.({ focused: p.selected, color, size: p.iconSize })}
       {p.labels && (
-        <GlassText style={[s.label, p.labelStyle, { color }]} numberOfLines={1}>
+        <GlassText style={[s.label, p.labelStyle, { color }]} numberOfLines={1} allowFontScaling={false}>
           {p.item.label}
         </GlassText>
       )}
@@ -815,7 +907,9 @@ function DropGlyph(p: {
     <Animated.View style={[s.glyph, { transform: [{ translateY: p.shift }] }]}>
       {p.icon({ focused: false, color: c, size: p.iconSize })}
       {p.labels && p.label != null && (
-        <Animated.Text style={[s.label, p.labelStyle, { color: c, opacity: p.labelOpacity as never }]}>{p.label}</Animated.Text>
+        <Animated.Text allowFontScaling={false} numberOfLines={1} style={[s.label, p.labelStyle, { color: c, opacity: p.labelOpacity as never }]}>
+          {p.label}
+        </Animated.Text>
       )}
     </Animated.View>
   )
@@ -846,8 +940,10 @@ function SearchField({ options, onClose }: { options: GlassTabSearch; onClose: (
 
 const s = StyleSheet.create({
   wrap: { position: 'absolute' },
+  lens: { position: 'absolute' },
   item: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'center', gap: LABEL_GAP },
-  label: { fontSize: 11, lineHeight: LABEL_LINE, fontWeight: '600', letterSpacing: 0.1 },
+  // iOS 26: 10 pt semibold labels under 24 pt icons
+  label: { fontSize: 10, lineHeight: LABEL_LINE, fontWeight: '600', letterSpacing: 0.1 },
   fill: { flex: 1 },
   glyph: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: LABEL_GAP },
   field: { position: 'absolute', top: 0, justifyContent: 'center' },

@@ -220,14 +220,14 @@ const [tab, setTab] = useState(0)
 | `accessory` | | `{ icon, label?, onPress }`: your own button in search's place. |
 | `detach` | `'scroll'` | When the drop pulls away: `'scroll'`, `'always'` or `'never'`. |
 | `collapsed` | | Controls the drop yourself; overrides `detach`. |
-| `height`, `gap`, `inset`, `bottom`, `bottomOffset` | `64`, `12`, `16`, `0`, `10` | Layout. |
+| `height`, `gap`, `inset`, `bottom`, `bottomOffset` | `62`, `12`, `16`, `0`, `10` | Layout. 62 is iOS 26's tab bar height; labels don't scale with the system font, so the bar keeps its height. |
 | `labels`, `iconSize`, `labelStyle`, `style` | `true`, `24` | |
 | `activeColor`, `inactiveColor` | theme accent, adaptive | |
 | `adaptive` | `true` | Labels follow the page under the bar. |
 | `glass` | | The bar's glass ([look options](#look-options)). |
 | `contrast` | `{ tint: '#8E8E93', amount: 0.16 }` | A grey tint over light pages so the bar never vanishes. `false` turns it off. |
 | `backdropId` | the provider's | The page the bar bends. |
-| `bubble` | `{}` | `{ tint: { light, dark }, tintAmount, rest, lifted, holdDelay: 220, stretch: true, inset: 5 }`, or `false`. |
+| `bubble` | `{}` | `{ tint: { light, dark }, tintAmount, rest, lifted, holdDelay: 220, stretch: true, inset: 4 }`, or `false`. |
 | `liquid` | | `{ join: 7, viscosity: 0.07, maxJoin: 70, wobble: 0.1 }`: how the drop joins, stretches and wobbles. |
 | `springs` | | `{ split, search, bubble, drag, lift }`, each `{ stiffness, damping }`. |
 | `keyboardAvoiding`, `keyboardSpacing` | `true`, `10` | Keep the search field above the keyboard. |
